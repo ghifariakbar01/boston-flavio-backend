@@ -12,7 +12,10 @@ class ProdukController extends Controller
      */
     public function index()
     {
-        return Produk::all();
+        return response()->json([
+            "message" => "Sukses",
+            "data" => Produk::all(),
+        ], 200);
     }
 
     /**
@@ -26,40 +29,49 @@ class ProdukController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    //         $table->string('product_title');
-    //         $table->string('product_description');
-    //         $table->float('review_avg');
-    //         $table->integer('review_count');
-    //         $table->float('product_price');
-    //         $table->string('product_varian');
-    //         $table->integer('product_sizes');
     public function store(Request $request)
     {
         $validated = $request->validate(rules: [
             'product_title' => 'required|string|max:150',
-            'product_description' => 'required|string|max:255',
-            'product_price' => 'required|float',
-            'product_sizes' => 'required|integer',
+            'product_description' => 'required|string',
+            'product_price' => 'required|numeric',
+            'product_sizes' => 'required|array',
+            'product_sizes.*' => 'required|integer',
             'product_varian' => 'required|array',
             'product_varian.*' => 'required|string',
             'product_picts' => 'required|array',
-            'product_picts.*' => 'required|string',
+            'product_picts.*' => 'required|image|max:2048',
+            'review_avg' => 'required|numeric',
+            'review_count' => 'required|integer'
         ]);
 
-        $property = $request->user()->properties()->create($validated);
+        $validated['product_picts'] =
+            collect($request->file('product_picts'))
+                ->map(fn($file) => $file->store('produk', 'public'))
+                ->all();
 
         return response()->json([
             "message" => "Sukses",
-            "data" => $property,
+            "data" => Produk::create($validated),
         ], 201);
     }
 
     /**
      * Display the specified resource.
      */
-    public function show(Produk $produk)
+    public function show(string $id)
     {
-        //
+        $property = Produk::find($id);
+        if (!$property) {
+            return response()->json(
+                ['message' => 'Data tidak ditemukan'],
+                404
+            );
+        }
+        return response()->json([
+            'message' => 'Sukses',
+            'data' => $property,
+        ]);
     }
 
     /**

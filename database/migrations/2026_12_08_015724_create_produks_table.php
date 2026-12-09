@@ -23,9 +23,8 @@ return new class extends Migration {
             $table->float('review_avg');
             $table->integer('review_count');
             $table->float('product_price');
-            $table->json('product_varian');
+            $table->string('product_varian');
             $table->integer('product_sizes');
-            $table->json('product_picts');
         });
     }
 
