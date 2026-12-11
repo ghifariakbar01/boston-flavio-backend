@@ -33,17 +33,14 @@ class OrderController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'transaction_id' => 'required|string',
-            'order_id' => 'required|string',
             'amount' => 'required|numeric',
             'payment_status' => 'required|in:success,failed,pending',
             'payment_method' => 'required|string',
-            'va_number' => 'required|numeric',
-            'expired_at' => 'required|date',
         ]);
 
-        $orderId = $request->order_id;
+        $orderId = 'ORD-' . rand(1000, 1999);
         $amount = $request->amount;
+        $payment_method = $request->payment_method;
 
         if ($request->input('payment_status') === 'pending') {
             $transactionId = 'TRX-' . date('Ymd') . '-' . Str::random(5);
@@ -55,7 +52,7 @@ class OrderController extends Controller
                     'transaction_id' => $transactionId,
                     'order_id' => $orderId,
                     'payment_status' => 'pending',
-                    'payment_method' => 'simulation_va',
+                    'payment_method' => $payment_method,
                     'amount' => $amount,
                     'va_number' => '8808' . rand(1000, 9999),
                     "payment_instructions" => [
@@ -84,6 +81,32 @@ class OrderController extends Controller
                 ])
             ], 200);
         }
+    }
+
+    public function complete(Request $request)
+    {
+        $validated = $request->validate([
+            'transaction_id' => 'required|string|exists:order,transaction_id',
+        ]);
+
+        $order = Order::where(
+            'transaction_id',
+            $validated['transaction_id']
+        )->firstOrFail();
+
+        $order->update(
+            [
+                'payment_status' => 'success',
+                'payment_instructions' => [],
+                'expired_at' => now()
+            ]
+        );
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Pembayaran berhasil. Pesanan Anda sedang diproses.',
+            'data' => $order,
+        ], 201);
     }
 
     /**
